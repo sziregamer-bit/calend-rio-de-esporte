@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RunTrack – Calendário Esportivo</title>
+  <meta name="description" content="Seu calendário esportivo pessoal. Registre corridas, descubra eventos e acompanhe sua evolução com RunTrack." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0b1c30;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== PHONE SHELL ===== */
+    .phone-shell {
+      width: 393px;
+      height: 852px;
+      background: #f8f9ff;
+      border-radius: 48px;
+      box-shadow: 0 40px 100px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08) inset;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== STATUS BAR ===== */
+    .status-bar {
+      height: 44px;
+      background: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .status-bar .time { font-size: 15px; font-weight: 700; color: #0b1c30; }
+    .status-bar .icons { display: flex; gap: 6px; align-items: center; }
+    .status-bar .icons span { font-size: 16px; color: #0b1c30; }
+
+    /* ===== SCREENS CONTAINER ===== */
+    .screens-wrap {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+    .screen {
+      position: absolute; inset: 0;
+      overflow-y: auto; overflow-x: hidden;
+      background: #f8f9ff;
+      scrollbar-width: none;
+      display: none;
+      flex-direction: column;
+      padding-bottom: 90px;
+      transition: opacity .25s ease;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active { display: flex; }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      height: 78px;
+      background: #fff;
+      border-top: 1px solid #e5eeff;
+      display: flex;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 50;
+    }
+    .nav-item {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform .15s ease;
+      -webkit-tap-highlight-color: transparent;
+      border: none; background: none;
+      min-height: 44px; min-width: 44px;
+    }
+    .nav-item:active { transform: scale(.92); }
+    .nav-item .nav-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, color .2s;
+    }
+    .nav-item .nav-icon .material-icons-round { font-size: 22px; color: #6d7b6c; transition: color .2s; }
+    .nav-item .nav-label { font-size: 10px; font-weight: 600; color: #6d7b6c; letter-spacing: .03em; transition: color .2s; }
+    .nav-item.active .nav-icon { background: #e5f8ed; }
+    .nav-item.active .nav-icon .material-icons-round { color: #006e2f; }
+    .nav-item.active .nav-label { color: #006e2f; }
+
+    /* ===== FAB CENTER ===== */
+    .nav-fab {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, #22c55e, #006e2f);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(34,197,94,.5);
+      margin-top: -14px;
+      transition: transform .2s, box-shadow .2s;
+      border: 3px solid #f8f9ff;
+    }
+    .nav-fab:active { transform: scale(.9); box-shadow: 0 2px 10px rgba(34,197,94,.4); }
+    .nav-fab .material-icons-round { font-size: 26px; color: #fff; }
+
+    /* ===== TYPOGRAPHY TOKENS ===== */
+    .t-display { font-size: 28px; font-weight: 800; line-height: 1.2; color: #0b1c30; letter-spacing: -.02em; }
+    .t-headline { font-size: 20px; font-weight: 700; color: #0b1c30; }
+    .t-title { font-size: 16px; font-weight: 600; color: #0b1c30; }
+    .t-body { font-size: 14px; font-weight: 400; color: #3d4a3d; line-height: 1.5; }
+    .t-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6d7b6c; }
+    .t-stat { font-size: 36px; font-weight: 800; letter-spacing: -.03em; color: #0b1c30; }
+
+    /* ===== COMPONENTS ===== */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(11,28,48,.08);
+      padding: 16px;
+    }
+    .card-lg { padding: 20px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 11px; font-weight: 600;
+    }
+    .pill-green { background: #e5f8ed; color: #006e2f; }
+    .pill-blue  { background: #eff4ff; color: #3d5a99; }
+    .pill-orange{ background: #fff3e5; color: #9e4036; }
+    .pill-gray  { background: #f0f2f5; color: #6d7b6c; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #006e2f);
+      color: #fff;
+      border: none; border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 4px 16px rgba(34,197,94,.4);
+      min-height: 48px;
+    }
+    .btn-primary:active { transform: scale(.97); }
+
+    .btn-secondary {
+      background: #eff4ff; color: #0b1c30;
+      border: none; border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      min-height: 44px;
+    }
+    .btn-secondary:active { background: #dce9ff; }
+
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px;
+      margin-bottom: 12px;
+    }
+    .see-all { font-size: 13px; font-weight: 600; color: #006e2f; border: none; background: none; cursor: pointer; }
+
+    .progress-bar-wrap { background: #e5eeff; border-radius: 100px; height: 8px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg, #22c55e, #006e2f); transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+    /* ===== ① HOME SCREEN ===== */
+    #screen-home .top-bar {
+      background: #fff;
+      padding: 16px 20px 20px;
+    }
+    #screen-home .greeting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    #screen-home .avatar-sm {
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg,#22c55e,#006e2f);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      border: 2px solid #22c55e;
+    }
+    #screen-home .avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+    .notif-btn {
+      width: 44px; height: 44px;
+      border-radius: 14px; background: #eff4ff;
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .notif-btn .badge {
+      position: absolute; top: 8px; right: 8px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e; border: 2px solid #fff;
+    }
+
+    /* Weekly mini-calendar */
+    .week-strip {
+      display: flex; gap: 8px;
+      overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .week-strip::-webkit-scrollbar { display: none; }
+    .day-pill {
+      flex-shrink: 0;
+      width: 52px;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 6px;
+      padding: 10px 6px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .day-pill .day-name { font-size: 11px; font-weight: 600; color: #6d7b6c; text-transform: uppercase; letter-spacing: .06em; }
+    .day-pill .day-num  { font-size: 18px; font-weight: 700; color: #0b1c30; }
+    .day-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+    .day-pill.has-event .dot { background: #22c55e; }
+    .day-pill.today { background: #0b1c30; }
+    .day-pill.today .day-name { color: rgba(255,255,255,.6); }
+    .day-pill.today .day-num  { color: #22c55e; }
+    .day-pill.today .dot      { background: #22c55e; }
+
+    /* Stats row */
+    .stats-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 20px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(11,28,48,.08);
+    }
+    .stat-card.full { grid-column: 1 / -1; }
+    .stat-card .icon-wrap {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 10px;
+    }
+    .stat-card .icon-wrap .material-icons-round { font-size: 20px; }
+    .stat-card.green-card { background: linear-gradient(135deg,#006e2f,#22c55e); }
+    .stat-card.green-card .t-stat, .stat-card.green-card .t-label,
+    .stat-card.green-card p { color: #fff !important; }
+
+    /* Activity timeline */
+    .timeline-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 20px;
+      background: #fff;
+      border-radius: 14px;
+      margin: 0 20px 10px;
+      box-shadow: 0 2px 8px rgba(11,28,48,.06);
+    }
+    .timeline-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .timeline-icon .material-icons-round { font-size: 22px; }
+    .timeline-info { flex: 1; }
+    .timeline-info .route { font-size: 13px; font-weight: 600; color: #0b1c30; }
+    .timeline-info .meta  { font-size: 12px; color: #6d7b6c; margin-top: 2px; }
+    .timeline-badge { font-size: 13px; font-weight: 700; color: #006e2f; }
+
+    /* News card */
+    .news-card {
+      flex-shrink: 0;
+      width: 220px;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(11,28,48,.08);
+    }
+    .news-card .news-img {
+      height: 110px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+    }
+    .news-card .news-body { padding: 12px; }
+
+    /* ===== ② REGISTRO SCREEN ===== */
+    #screen-registro .reg-header {
+      background: linear-gradient(180deg,#0b1c30 0%,#213145 100%);
+      padding: 20px 20px 30px;
+      border-radius: 0 0 28px 28px;
+    }
+    .form-group { padding: 0 20px; margin-bottom: 16px; }
+    .form-label { font-size: 12px; font-weight: 600; color: #6d7b6c; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%; padding: 14px 16px;
+      border-radius: 12px; border: 1.5px solid #e5eeff;
+      font-size: 15px; font-family: 'Inter', sans-serif; color: #0b1c30;
+      background: #fff;
+      outline: none; transition: border-color .2s;
+      min-height: 48px;
+    }
+    .form-input:focus { border-color: #22c55e; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px; margin-bottom: 16px; }
+    .form-row .form-group { padding: 0; margin-bottom: 0; }
+    .type-selector { display: flex; gap: 8px; padding: 0 20px; margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+    .type-selector::-webkit-scrollbar { display: none; }
+    .type-chip {
+      flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 16px; border-radius: 14px;
+      border: 2px solid #e5eeff;
+      background: #fff; cursor: pointer;
+      transition: border-color .2s, background .2s;
+      min-width: 72px; min-height: 44px;
+    }
+    .type-chip .material-icons-round { font-size: 22px; color: #6d7b6c; transition: color .2s; }
+    .type-chip span.label { font-size: 11px; font-weight: 600; color: #6d7b6c; }
+    .type-chip.selected { border-color: #22c55e; background: #e5f8ed; }
+    .type-chip.selected .material-icons-round { color: #006e2f; }
+    .type-chip.selected span.label { color: #006e2f; }
+
+    /* ===== ③ MAPA SCREEN ===== */
+    #screen-mapa .map-container {
+      position: relative;
+      height: 340px;
+      background: #d3e4fe;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #screen-mapa .map-container svg { width: 100%; height: 100%; }
+    .map-overlay-card {
+      position: absolute; bottom: 16px; left: 16px; right: 16px;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 8px 32px rgba(11,28,48,.2);
+    }
+    .route-stats { display: flex; justify-content: space-around; }
+    .route-stat { text-align: center; }
+    .route-stat .val { font-size: 22px; font-weight: 800; color: #0b1c30; }
+    .route-stat .lbl { font-size: 11px; font-weight: 600; color: #6d7b6c; text-transform: uppercase; }
+
+    .friends-row {
+      display: flex; align-items: center; padding: 0 20px;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .friend-pin {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer;
+    }
+    .friend-pin .avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 3px solid #22c55e;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(34,197,94,.3);
+    }
+    .friend-pin .fname { font-size: 11px; font-weight: 600; color: #3d4a3d; }
+
+    /* ===== ④ EVENTOS SCREEN ===== */
+    #screen-eventos .events-hero {
+      background: linear-gradient(135deg, #0b1c30, #213145);
+      padding: 20px;
+      border-radius: 0 0 28px 28px;
+    }
+    .filter-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      flex-shrink: 0;
+      padding: 8px 16px; border-radius: 100px;
+      font-size: 12px; font-weight: 600;
+      border: none; cursor: pointer;
+      transition: background .2s, color .2s;
+      min-height: 36px;
+    }
+    .filter-chip.active { background: #22c55e; color: #fff; }
+    .filter-chip:not(.active) { background: #fff; color: #6d7b6c; }
+
+    .event-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      margin: 0 20px 12px;
+      box-shadow: 0 4px 12px rgba(11,28,48,.08);
+      display: flex; gap: 14px;
+    }
+    .event-card { display: flex !important; }
+    .event-date-badge {
+      flex-shrink: 0;
+      width: 52px;
+      background: #e5f8ed;
+      border-radius: 14px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 8px;
+    }
+    .event-date-badge .month { font-size: 10px; font-weight: 700; color: #006e2f; text-transform: uppercase; letter-spacing: .08em; }
+    .event-date-badge .day   { font-size: 24px; font-weight: 800; color: #006e2f; line-height: 1; }
+    .event-info { flex: 1; }
+    .event-info h3 { font-size: 15px; font-weight: 700; color: #0b1c30; margin-bottom: 4px; }
+    .event-info .event-meta { font-size: 12px; color: #6d7b6c; display: flex; gap: 12px; flex-wrap: wrap; }
+    .event-info .event-meta span { display: flex; align-items: center; gap: 4px; }
+    .event-info .event-meta .material-icons-round { font-size: 14px; }
+    .enroll-btn {
+      background: linear-gradient(135deg, #22c55e, #006e2f);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 8px 14px; font-size: 12px; font-weight: 700;
+      cursor: pointer; align-self: flex-start; margin-top: 10px;
+      min-height: 36px;
+    }
+
+    /* ===== ⑤ PERFIL SCREEN ===== */
+    #screen-perfil .profile-hero {
+      background: linear-gradient(180deg, #0b1c30 0%, #213145 100%);
+      padding: 24px 20px 40px;
+      display: flex; flex-direction: column; align-items: center;
+      position: relative;
+      border-radius: 0 0 32px 32px;
+    }
+    .avatar-lg {
+      width: 88px; height: 88px;
+      border-radius: 28px;
+      border: 3px solid #22c55e;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(34,197,94,.4);
+      margin-bottom: 14px;
+      background: linear-gradient(135deg,#22c55e,#006e2f);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-edit-btn {
+      position: absolute; top: 20px; right: 20px;
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(255,255,255,.1); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .profile-edit-btn .material-icons-round { font-size: 20px; color: #fff; }
+
+    .stats-big-row {
+      display: flex; justify-content: space-around;
+      background: #fff; border-radius: 20px;
+      margin: -24px 20px 0;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(11,28,48,.12);
+    }
+    .stat-big { text-align: center; }
+    .stat-big .v { font-size: 26px; font-weight: 800; color: #0b1c30; }
+    .stat-big .l { font-size: 11px; font-weight: 600; color: #6d7b6c; text-transform: uppercase; letter-spacing: .06em; }
+    .stat-divider { width: 1px; background: #e5eeff; }
+
+    .goal-card { margin: 16px 20px 0; }
+    .goal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+
+    .medals-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 20px; margin-top: 16px; }
+    .medal-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 14px 8px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(11,28,48,.06);
+    }
+    .medal-item .medal-icon { font-size: 28px; }
+    .medal-item .medal-name { font-size: 10px; font-weight: 600; color: #6d7b6c; text-align: center; }
+
+    /* ===== DETAIL SCREEN (atividade) ===== */
+    #screen-detalhe .detalhe-hero {
+      background: linear-gradient(135deg, #006e2f, #0b1c30);
+      padding: 24px 20px 32px;
+      border-radius: 0 0 28px 28px;
+    }
+    .chart-wrap {
+      height: 120px;
+      display: flex; align-items: flex-end; gap: 6px;
+      padding: 0 4px;
+      margin-top: 16px;
+    }
+    .chart-bar-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .chart-bar {
+      width: 100%; border-radius: 6px 6px 0 0;
+      background: rgba(255,255,255,.2);
+      transition: height .6s cubic-bezier(.4,0,.2,1);
+      min-height: 8px;
+    }
+    .chart-bar.active { background: #22c55e; }
+    .chart-bar-item .bar-label { font-size: 9px; color: rgba(255,255,255,.6); font-weight: 600; }
+
+    .training-list { padding: 0 20px; }
+    .training-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid #e5eeff;
+    }
+    .training-item:last-child { border-bottom: none; }
+    .training-item .ti-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: #e5f8ed;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .training-item .ti-icon .material-icons-round { font-size: 20px; color: #006e2f; }
+    .training-item .ti-info { flex: 1; }
+    .training-item .ti-info .ti-title { font-size: 14px; font-weight: 600; color: #0b1c30; }
+    .training-item .ti-info .ti-sub   { font-size: 12px; color: #6d7b6c; }
+    .training-item .ti-val { font-size: 15px; font-weight: 700; color: #006e2f; }
+
+    /* ===== MODAL REGISTRO ===== */
+    .modal-overlay {
+      position: absolute; inset: 0;
+      background: rgba(11,28,48,.6);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none; align-items: flex-end;
+      animation: fadeIn .2s ease;
+    }
+    .modal-overlay.open { display: flex; }
+    @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+    .modal-sheet {
+      width: 100%;
+      background: #f8f9ff;
+      border-radius: 28px 28px 0 0;
+      padding: 24px 20px 32px;
+      animation: slideUp .3s cubic-bezier(.4,0,.2,1);
+      max-height: 80%;
+      overflow-y: auto;
+    }
+    @keyframes slideUp { from { transform:translateY(100%) } to { transform:translateY(0) } }
+    .modal-handle {
+      width: 40px; height: 4px; border-radius: 2px;
+      background: #bccbb9; margin: 0 auto 20px;
+    }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes pulse { 0%,100%{transform:scale(1)}50%{transform:scale(1.05)} }
+    .pulse { animation: pulse 2s infinite; }
+
+    /* ===== GPS DOT ===== */
+    @keyframes gps-ping {
+      0% { transform:scale(1); opacity:1 }
+      100% { transform:scale(3); opacity:0 }
+    }
+    .gps-dot { position: relative; }
+    .gps-dot::after {
+      content:'';
+      position: absolute; inset: -4px;
+      border-radius: 50%;
+      background: rgba(34,197,94,.4);
+      animation: gps-ping 1.5s infinite;
+    }
+
+    /* Scroll padding on news/routes */
+    .h-scroll { display:flex; gap:12px; overflow-x:auto; padding: 0 20px 4px; scrollbar-width:none; }
+    .h-scroll::-webkit-scrollbar { display:none; }
+
+    /* Section spacing */
+    .section { margin-bottom: 24px; }
+    .pt-16 { padding-top: 16px; }
+    .pt-20 { padding-top: 20px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+    .mb-8  { margin-bottom: 8px; }
+    .mb-12 { margin-bottom: 12px; }
+    .px-20 { padding-left: 20px; padding-right: 20px; }
+
+    /* ===== PERFORMANCE CHART MINI ===== */
+    .perf-ring {
+      width: 100px; height: 100px; position: relative; flex-shrink: 0;
+    }
+    .perf-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .perf-ring .ring-center {
+      position: absolute; inset: 0; display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+    }
+    .perf-ring .ring-center .val { font-size: 22px; font-weight: 800; color: #0b1c30; }
+    .perf-ring .ring-center .lbl { font-size: 9px; font-weight: 600; color: #6d7b6c; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+<div class="phone-shell">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span class="time">17:24</span>
+    <div class="icons">
+      <span class="material-icons-round" style="font-size:14px">signal_cellular_4_bar</span>
+      <span class="material-icons-round" style="font-size:14px">wifi</span>
+      <span class="material-icons-round" style="font-size:14px">battery_full</span>
+    </div>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="screens-wrap">
+
+    <!-- ============================================================
+         ① HOME
+         ============================================================ -->
+    <div class="screen active" id="screen-home">
+
+      <!-- Top bar -->
+      <div style="padding-bottom:0">
+        <div style="background:#fff; padding:16px 20px 0;">
+          <div class="greeting-row">
+            <div>
+              <div class="t-label mb-8">Bom dia, corredor! 🌅</div>
+              <div class="t-display">Olá, Carlos</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <button class="notif-btn" onclick="openModal()">
+                <span class="material-icons-round" style="font-size:22px;color:#0b1c30;">notifications_none</span>
+                <span class="badge"></span>
+              </button>
+              <div class="avatar-sm"><span style="font-size:22px;">🏃</span></div>
+            </div>
+          </div>
+
+          <!-- Week strip -->
+          <div class="week-strip">
+            <div class="day-pill has-event" onclick="selectDay(this)">
+              <span class="day-name">Seg</span>
+              <span class="day-num">2</span>
+              <span class="dot"></span>
+            </div>
+            <div class="day-pill has-event" onclick="selectDay(this)">
+              <span class="day-name">Ter</span>
+              <span class="day-num">3</span>
+              <span class="dot"></span>
+            </div>
+            <div class="day-pill has-event" onclick="selectDay(this)">
+              <span class="day-name">Qua</span>
+              <span class="day-num">4</span>
+              <span class="dot"></span>
+            </div>
+            <div class="day-pill" onclick="selectDay(this)">
+              <span class="day-name">Qui</span>
+              <span class="day-num">5</span>
+              <span class="dot"></span>
+            </div>
+            <div class="day-pill today" onclick="selectDay(this)">
+              <span class="day-name">Sex</span>
+              <span class="day-num">6</span>
+              <span class="dot"></span>
+            </div>
+            <div class="day-pill" onclick="selectDay(this)">
+              <span class="day-name">Sáb</span>
+              <span class="day-num">7</span>
+              <span class="dot"></span>
+            </div>
+            <div class="day-pill has-event" onclick="selectDay(this)">
+              <span class="day-name">Dom</span>
+              <span class="day-num">8</span>
+              <span class="dot"></span>
+            </div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div class="stats-grid mt-12">
+        <div class="stat-card green-card" style="grid-column:1/-1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div class="t-label" style="color:rgba(255,255,255,.7);margin-bottom:8px;">Distância esta semana</div>
+              <div style="display:flex;align-items:baseline;gap:6px;">
+                <span class="t-stat" style="color:#fff;">42.5</span>
+                <span style="font-size:18px;font-weight:700;color:rgba(255,255,255,.8);">km</span>
+              </div>
+              <div style="margin-top:12px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                  <span style="font-size:12px;color:rgba(255,255,255,.7);">Meta: 50 km</span>
+                  <span style="font-size:12px;font-weight:700;color:#fff;">85%</span>
+                </div>
+                <div style="background:rgba(255,255,255,.25);border-radius:100px;height:6px;">
+                  <div style="width:85%;height:100%;background:#fff;border-radius:100px;"></div>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:60px;opacity:.8;">🏃</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="icon-wrap" style="background:#eff4ff;">
+            <span class="material-icons-round" style="color:#3d5a99;">timer</span>
+          </div>
+          <div class="t-stat">3h 42m</div>
+          <div class="t-label mt-12">Tempo total</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="icon-wrap" style="background:#fff3e5;">
+            <span class="material-icons-round" style="color:#9e4036;">local_fire_department</span>
+          </div>
+          <div class="t-stat">1.840</div>
+          <div class="t-label mt-12">Calorias</div>
+        </div>
+      </div>
+
+      <!-- Atividades recentes -->
+      <div class="section">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Atividades Recentes</span>
+          <button class="see-all" onclick="goToScreen('screen-detalhe')">Ver tudo</button>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-icon" style="background:#e5f8ed;">
+            <span class="material-icons-round" style="color:#006e2f;">directions_run</span>
+          </div>
+          <div class="timeline-info">
+            <div class="route">Parque Ibirapuera</div>
+            <div class="meta">Hoje • 06:30 • 5,4 km</div>
+          </div>
+          <div class="timeline-badge">5'42"/km</div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-icon" style="background:#eff4ff;">
+            <span class="material-icons-round" style="color:#3d5a99;">directions_bike</span>
+          </div>
+          <div class="timeline-info">
+            <div class="route">Ciclovia do Rio Pinheiros</div>
+            <div class="meta">Ontem • 07:00 • 22 km</div>
+          </div>
+          <div class="timeline-badge">23 km/h</div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-icon" style="background:#fff3e5;">
+            <span class="material-icons-round" style="color:#9e4036;">fitness_center</span>
+          </div>
+          <div class="timeline-info">
+            <div class="route">Treino de força</div>
+            <div class="meta">Qua • 18:00 • 45 min</div>
+          </div>
+          <div class="timeline-badge">480 kcal</div>
+        </div>
+      </div>
+
+      <!-- Próximo evento destaque -->
+      <div class="section">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Próximo Evento</span>
+          <button class="see-all" onclick="goToScreen('screen-eventos')">Todos</button>
+        </div>
+        <div style="margin:0 20px;">
+          <div class="card card-lg" style="background:linear-gradient(135deg,#0b1c30,#213145);position:relative;overflow:hidden;">
+            <div style="position:absolute;top:-20px;right:-20px;font-size:100px;opacity:.1;">🏅</div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <span class="pill pill-green">Corrida</span>
+              <span class="pill" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);">São Paulo</span>
+            </div>
+            <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:6px;">São Paulo City Run 10K</div>
+            <div style="font-size:13px;color:rgba(255,255,255,.7);margin-bottom:16px;display:flex;gap:14px;flex-wrap:wrap;">
+              <span>📅 15 Jun 2026</span>
+              <span>📍 Parque Ibirapuera</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="btn-primary" style="width:auto;padding:10px 20px;font-size:13px;" onclick="goToScreen('screen-eventos')">Inscrever-se</button>
+              <div style="display:flex;align-items:center;gap:4px;color:rgba(255,255,255,.7);font-size:12px;">
+                <span class="material-icons-round" style="font-size:14px;">group</span>
+                1.240 inscritos
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dicas e notícias -->
+      <div class="section">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Dicas para Você</span>
+        </div>
+        <div class="h-scroll">
+          <div class="news-card">
+            <div class="news-img" style="background:linear-gradient(135deg,#e5f8ed,#dce9ff);">🧘</div>
+            <div class="news-body">
+              <div style="font-size:13px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Recuperação pós-treino</div>
+              <div style="font-size:11px;color:#6d7b6c;line-height:1.4;">Como maximizar sua recuperação muscular em 24h</div>
+            </div>
+          </div>
+          <div class="news-card">
+            <div class="news-img" style="background:linear-gradient(135deg,#fff3e5,#ffdad5);">🥗</div>
+            <div class="news-body">
+              <div style="font-size:13px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Nutrição esportiva</div>
+              <div style="font-size:11px;color:#6d7b6c;line-height:1.4;">O que comer antes e depois de uma corrida longa</div>
+            </div>
+          </div>
+          <div class="news-card">
+            <div class="news-img" style="background:linear-gradient(135deg,#eff4ff,#dce9ff);">❤️</div>
+            <div class="news-body">
+              <div style="font-size:13px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Zona de frequência</div>
+              <div style="font-size:11px;color:#6d7b6c;line-height:1.4;">Treine nas zonas certas de frequência cardíaca</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /home -->
+
+    <!-- ============================================================
+         ② REGISTRO
+         ============================================================ -->
+    <div class="screen" id="screen-registro">
+
+      <div class="reg-header">
+        <div class="t-label" style="color:rgba(255,255,255,.6);margin-bottom:6px;">Nova atividade</div>
+        <div style="font-size:26px;font-weight:800;color:#fff;margin-bottom:16px;">Registrar Corrida</div>
+        <div style="display:flex;gap:16px;">
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#22c55e;" id="timer-display">00:00</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;">Tempo</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,.1);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#fff;">0.00</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;">km</div>
+          </div>
+          <div style="width:1px;background:rgba(255,255,255,.1);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:800;color:#fff;">—</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;">min/km</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px;">
+          <button onclick="toggleTimer(this)" id="timer-btn" class="btn-primary" style="flex:1;padding:12px;">
+            <span class="material-icons-round">play_arrow</span>
+            Iniciar GPS
+          </button>
+          <button class="btn-secondary" style="width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;">
+            <span class="material-icons-round" style="color:#0b1c30;">stop</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-20">
+        <!-- Tipo de atividade -->
+        <div style="padding:0 20px;margin-bottom:16px;">
+          <div class="form-label">Tipo de atividade</div>
+        </div>
+        <div class="type-selector">
+          <div class="type-chip selected" onclick="selectType(this)">
+            <span class="material-icons-round">directions_run</span>
+            <span class="label">Corrida</span>
+          </div>
+          <div class="type-chip" onclick="selectType(this)">
+            <span class="material-icons-round">directions_bike</span>
+            <span class="label">Ciclismo</span>
+          </div>
+          <div class="type-chip" onclick="selectType(this)">
+            <span class="material-icons-round">pool</span>
+            <span class="label">Natação</span>
+          </div>
+          <div class="type-chip" onclick="selectType(this)">
+            <span class="material-icons-round">fitness_center</span>
+            <span class="label">Musculação</span>
+          </div>
+          <div class="type-chip" onclick="selectType(this)">
+            <span class="material-icons-round">self_improvement</span>
+            <span class="label">Yoga</span>
+          </div>
+        </div>
+
+        <!-- Data e horário -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Data</label>
+            <input class="form-input" type="date" value="2026-06-06" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Horário</label>
+            <input class="form-input" type="time" value="06:30" />
+          </div>
+        </div>
+
+        <!-- Local -->
+        <div class="form-group">
+          <label class="form-label">Local / Percurso</label>
+          <input class="form-input" type="text" placeholder="Ex.: Parque Ibirapuera" />
+        </div>
+
+        <!-- Distância e tempo -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Distância (km)</label>
+            <input class="form-input" type="number" placeholder="0.0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duração</label>
+            <input class="form-input" type="text" placeholder="hh:mm:ss" />
+          </div>
+        </div>
+
+        <!-- Observações -->
+        <div class="form-group">
+          <label class="form-label">Observações</label>
+          <textarea class="form-input" rows="3" placeholder="Como foi o treino? Clima, sensações..." style="resize:none;height:auto;min-height:80px;"></textarea>
+        </div>
+
+        <!-- Salvar -->
+        <div style="padding:0 20px 20px;">
+          <button class="btn-primary" onclick="showToast()">
+            <span class="material-icons-round">save</span>
+            Salvar Atividade
+          </button>
+        </div>
+      </div>
+    </div><!-- /registro -->
+
+    <!-- ============================================================
+         ③ MAPA
+         ============================================================ -->
+    <div class="screen" id="screen-mapa">
+
+      <!-- SVG Map (simulated) -->
+      <div class="map-container">
+        <svg viewBox="0 0 393 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background -->
+          <rect width="393" height="340" fill="#d3e4fe"/>
+          <!-- Streets grid -->
+          <g stroke="#fff" stroke-width="8" opacity=".6">
+            <line x1="0" y1="80" x2="393" y2="80"/>
+            <line x1="0" y1="160" x2="393" y2="160"/>
+            <line x1="0" y1="240" x2="393" y2="240"/>
+            <line x1="80" y1="0" x2="80" y2="340"/>
+            <line x1="160" y1="0" x2="160" y2="340"/>
+            <line x1="240" y1="0" x2="240" y2="340"/>
+            <line x1="320" y1="0" x2="320" y2="340"/>
+          </g>
+          <!-- Diagonal street -->
+          <line x1="0" y1="280" x2="280" y2="0" stroke="#fff" stroke-width="6" opacity=".5"/>
+          <!-- Park area -->
+          <rect x="90" y="90" width="150" height="120" rx="16" fill="#22c55e" opacity=".2"/>
+          <text x="165" y="158" text-anchor="middle" font-size="10" fill="#006e2f" font-family="Inter" font-weight="600">Parque</text>
+          <!-- Running route -->
+          <path d="M 50 300 Q 50 100 200 100 Q 320 100 320 200 Q 320 280 200 280 Q 100 280 100 240 Q 100 200 160 200"
+                stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"
+                stroke-dasharray="12 4"/>
+          <!-- Waypoints -->
+          <circle cx="50" cy="300" r="10" fill="#006e2f"/>
+          <circle cx="200" cy="100" r="8" fill="#22c55e"/>
+          <circle cx="320" cy="200" r="8" fill="#22c55e"/>
+          <circle cx="160" cy="200" r="10" fill="#fff" stroke="#22c55e" stroke-width="3"/>
+          <!-- GPS dot (user position) -->
+          <circle cx="160" cy="200" r="6" fill="#006e2f"/>
+          <circle cx="160" cy="200" r="14" fill="#22c55e" opacity=".2"/>
+          <!-- Friend markers -->
+          <circle cx="220" cy="140" r="14" fill="#3d5a99"/>
+          <text x="220" y="145" text-anchor="middle" font-size="11" fill="#fff" font-family="Inter" font-weight="800">A</text>
+          <circle cx="290" cy="220" r="14" fill="#9e4036"/>
+          <text x="290" y="225" text-anchor="middle" font-size="11" fill="#fff" font-family="Inter" font-weight="800">M</text>
+          <!-- Labels -->
+          <text x="55" y="318" font-size="9" fill="#006e2f" font-family="Inter" font-weight="700">INÍCIO</text>
+          <text x="150" y="188" font-size="9" fill="#006e2f" font-family="Inter" font-weight="700">VOCÊ</text>
+        </svg>
+
+        <!-- Overlay card -->
+        <div class="map-overlay-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div style="font-size:14px;font-weight:700;color:#0b1c30;">Rota Ativa • Parque Ibirapuera</div>
+            <span class="pill pill-green">🔴 Ao vivo</span>
+          </div>
+          <div class="route-stats">
+            <div class="route-stat">
+              <div class="val">5.4</div>
+              <div class="lbl">km</div>
+            </div>
+            <div style="width:1px;background:#e5eeff;"></div>
+            <div class="route-stat">
+              <div class="val">5'42"</div>
+              <div class="lbl">min/km</div>
+            </div>
+            <div style="width:1px;background:#e5eeff;"></div>
+            <div class="route-stat">
+              <div class="val">31:18</div>
+              <div class="lbl">tempo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Amigos no mapa -->
+      <div class="pt-20 section">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Amigos Correndo</span>
+          <span class="pill pill-green">3 online</span>
+        </div>
+        <div class="friends-row">
+          <div class="friend-pin">
+            <div class="avatar" style="background:#3d5a99;">A</div>
+            <span class="fname">Ana</span>
+          </div>
+          <div class="friend-pin">
+            <div class="avatar" style="background:#9e4036;">M</div>
+            <span class="fname">Miguel</span>
+          </div>
+          <div class="friend-pin">
+            <div class="avatar" style="background:#006e2f;">R</div>
+            <span class="fname">Renata</span>
+          </div>
+          <div style="flex:1;"></div>
+          <button class="btn-secondary" style="font-size:12px;padding:8px 14px;">+ Convidar</button>
+        </div>
+      </div>
+
+      <!-- Rotas populares -->
+      <div class="section">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Rotas Populares</span>
+        </div>
+        <div class="h-scroll">
+          <div class="card" style="flex-shrink:0;width:200px;">
+            <div style="font-size:24px;margin-bottom:8px;">🌳</div>
+            <div style="font-size:14px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Parque Ibirapuera</div>
+            <div style="font-size:12px;color:#6d7b6c;margin-bottom:10px;">5.6 km • Fácil</div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span class="material-icons-round" style="font-size:14px;color:#22c55e;">star</span>
+              <span style="font-size:12px;font-weight:700;color:#0b1c30;">4.9</span>
+              <span style="font-size:12px;color:#6d7b6c;">(892)</span>
+            </div>
+          </div>
+          <div class="card" style="flex-shrink:0;width:200px;">
+            <div style="font-size:24px;margin-bottom:8px;">🌊</div>
+            <div style="font-size:14px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Ciclovia Pinheiros</div>
+            <div style="font-size:12px;color:#6d7b6c;margin-bottom:10px;">12 km • Moderado</div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span class="material-icons-round" style="font-size:14px;color:#22c55e;">star</span>
+              <span style="font-size:12px;font-weight:700;color:#0b1c30;">4.7</span>
+              <span style="font-size:12px;color:#6d7b6c;">(541)</span>
+            </div>
+          </div>
+          <div class="card" style="flex-shrink:0;width:200px;">
+            <div style="font-size:24px;margin-bottom:8px;">🏔️</div>
+            <div style="font-size:14px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Trilha Jaraguá</div>
+            <div style="font-size:12px;color:#6d7b6c;margin-bottom:10px;">8 km • Difícil</div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span class="material-icons-round" style="font-size:14px;color:#22c55e;">star</span>
+              <span style="font-size:12px;font-weight:700;color:#0b1c30;">4.8</span>
+              <span style="font-size:12px;color:#6d7b6c;">(318)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compartilhar -->
+      <div style="padding:0 20px 20px;">
+        <button class="btn-primary">
+          <span class="material-icons-round">share</span>
+          Compartilhar Meu Percurso
+        </button>
+      </div>
+
+    </div><!-- /mapa -->
+
+    <!-- ============================================================
+         ④ EVENTOS
+         ============================================================ -->
+    <div class="screen" id="screen-eventos">
+
+      <div class="events-hero">
+        <div class="t-label" style="color:rgba(255,255,255,.6);margin-bottom:6px;">Descubra</div>
+        <div style="font-size:26px;font-weight:800;color:#fff;margin-bottom:16px;">Eventos Esportivos</div>
+        <!-- Search -->
+        <div style="background:rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+          <span class="material-icons-round" style="color:rgba(255,255,255,.5);font-size:20px;">search</span>
+          <span style="font-size:14px;color:rgba(255,255,255,.5);">Buscar cidade ou evento...</span>
+        </div>
+        <!-- Filters -->
+        <div class="filter-chips">
+          <button class="filter-chip active" onclick="filterEvent(this)">Todos</button>
+          <button class="filter-chip" onclick="filterEvent(this)">Corrida</button>
+          <button class="filter-chip" onclick="filterEvent(this)">Ciclismo</button>
+          <button class="filter-chip" onclick="filterEvent(this)">Trilha</button>
+          <button class="filter-chip" onclick="filterEvent(this)">Triathlon</button>
+        </div>
+      </div>
+
+      <!-- Destaque -->
+      <div style="padding:16px 20px 0;">
+        <div style="font-size:12px;font-weight:600;color:#6d7b6c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Em destaque</div>
+        <div style="background:linear-gradient(135deg,#006e2f,#22c55e);border-radius:20px;padding:20px;margin-bottom:20px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:-30px;right:-30px;font-size:140px;opacity:.1;">🏅</div>
+          <span class="pill" style="background:rgba(255,255,255,.2);color:#fff;margin-bottom:12px;display:inline-flex;">🔥 Mais Popular</span>
+          <div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:6px;">São Paulo City Run</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.8);margin-bottom:14px;">📅 15 Jun • 📍 Ibirapuera • 10K / 21K</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:22px;font-weight:800;color:#fff;">R$ 129</div>
+              <div style="font-size:11px;color:rgba(255,255,255,.7);">1.240 inscritos</div>
+            </div>
+            <button class="btn-secondary" style="background:rgba(255,255,255,.9);font-weight:700;padding:10px 20px;border-radius:12px;">Inscrever</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:0 20px 4px;font-size:12px;font-weight:600;color:#6d7b6c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Próximos eventos</div>
+
+      <!-- Event cards -->
+      <div class="event-card">
+        <div class="event-date-badge">
+          <div class="month">Jun</div>
+          <div class="day">22</div>
+        </div>
+        <div class="event-info">
+          <h3>Meia Maratona de Santos</h3>
+          <div class="event-meta">
+            <span><span class="material-icons-round">location_on</span>Santos, SP</span>
+            <span><span class="material-icons-round">straighten</span>21 km</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <span class="pill pill-blue">Meia Maratona</span>
+            <span style="font-size:12px;font-weight:700;color:#3d5a99;">R$ 180</span>
+          </div>
+          <button class="enroll-btn">Inscrever-se</button>
+        </div>
+      </div>
+
+      <div class="event-card">
+        <div class="event-date-badge" style="background:#eff4ff;">
+          <div class="month" style="color:#3d5a99;">Jul</div>
+          <div class="day" style="color:#3d5a99;">5</div>
+        </div>
+        <div class="event-info">
+          <h3>Gran Fondo Bela Vista</h3>
+          <div class="event-meta">
+            <span><span class="material-icons-round">location_on</span>Campinas, SP</span>
+            <span><span class="material-icons-round">straighten</span>80 km</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <span class="pill pill-blue">Ciclismo</span>
+            <span style="font-size:12px;font-weight:700;color:#3d5a99;">R$ 220</span>
+          </div>
+          <button class="enroll-btn">Inscrever-se</button>
+        </div>
+      </div>
+
+      <div class="event-card">
+        <div class="event-date-badge" style="background:#fff3e5;">
+          <div class="month" style="color:#9e4036;">Jul</div>
+          <div class="day" style="color:#9e4036;">19</div>
+        </div>
+        <div class="event-info">
+          <h3>Trilha da Pedra Grande</h3>
+          <div class="event-meta">
+            <span><span class="material-icons-round">location_on</span>Atibaia, SP</span>
+            <span><span class="material-icons-round">straighten</span>8 km</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <span class="pill pill-orange">Trilha</span>
+            <span style="font-size:12px;font-weight:700;color:#9e4036;">R$ 65</span>
+          </div>
+          <button class="enroll-btn">Inscrever-se</button>
+        </div>
+      </div>
+
+      <div style="height:16px;"></div>
+    </div><!-- /eventos -->
+
+    <!-- ============================================================
+         ⑤ PERFIL
+         ============================================================ -->
+    <div class="screen" id="screen-perfil">
+
+      <div class="profile-hero">
+        <button class="profile-edit-btn">
+          <span class="material-icons-round">edit</span>
+        </button>
+        <div class="avatar-lg">
+          <span style="font-size:44px;">🏃</span>
+        </div>
+        <div style="font-size:22px;font-weight:800;color:#fff;margin-bottom:4px;">Carlos Mendes</div>
+        <div style="font-size:14px;color:rgba(255,255,255,.7);margin-bottom:12px;">📍 São Paulo, SP</div>
+        <div style="display:flex;gap:8px;">
+          <span class="pill" style="background:rgba(34,197,94,.2);color:#22c55e;">🏅 Corredor Avançado</span>
+          <span class="pill" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);">2 anos</span>
+        </div>
+      </div>
+
+      <!-- Stats big -->
+      <div class="stats-big-row">
+        <div class="stat-big">
+          <div class="v">312</div>
+          <div class="l">km total</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-big">
+          <div class="v">47</div>
+          <div class="l">atividades</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-big">
+          <div class="v">24</div>
+          <div class="l">eventos</div>
+        </div>
+      </div>
+
+      <!-- Metas -->
+      <div class="pt-20">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Metas do Mês</span>
+          <button class="see-all">Editar</button>
+        </div>
+
+        <div class="card card-lg goal-card">
+          <div class="goal-row">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#0b1c30;">Distância Mensal</div>
+              <div style="font-size:12px;color:#6d7b6c;margin-top:2px;">42.5 km de 100 km</div>
+            </div>
+            <span class="pill pill-green">43%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" style="width:43%;"></div>
+          </div>
+        </div>
+
+        <div class="card card-lg goal-card" style="margin-top:12px;">
+          <div class="goal-row">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#0b1c30;">Frequência Semanal</div>
+              <div style="font-size:12px;color:#6d7b6c;margin-top:2px;">3 de 5 treinos</div>
+            </div>
+            <span class="pill pill-blue">60%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" style="width:60%;background:linear-gradient(90deg,#3d5a99,#6b8dd6);"></div>
+          </div>
+        </div>
+
+        <div class="card card-lg goal-card" style="margin-top:12px;">
+          <div class="goal-row">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#0b1c30;">Calorias Queimadas</div>
+              <div style="font-size:12px;color:#6d7b6c;margin-top:2px;">4.820 de 8.000 kcal</div>
+            </div>
+            <span class="pill pill-orange">60%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" style="width:60%;background:linear-gradient(90deg,#9e4036,#ff8b7c);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conquistas / Medalhas -->
+      <div class="pt-20">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Conquistas</span>
+          <button class="see-all">Ver todas</button>
+        </div>
+        <div class="medals-grid">
+          <div class="medal-item">
+            <span class="medal-icon">🥇</span>
+            <span class="medal-name">1ª Corrida</span>
+          </div>
+          <div class="medal-item">
+            <span class="medal-icon">🏅</span>
+            <span class="medal-name">5K em 30min</span>
+          </div>
+          <div class="medal-item">
+            <span class="medal-icon">🔥</span>
+            <span class="medal-name">7 dias seguidos</span>
+          </div>
+          <div class="medal-item">
+            <span class="medal-icon">⚡</span>
+            <span class="medal-name">Velocidade</span>
+          </div>
+          <div class="medal-item" style="opacity:.35;">
+            <span class="medal-icon">🏆</span>
+            <span class="medal-name">10K sub-50</span>
+          </div>
+          <div class="medal-item" style="opacity:.35;">
+            <span class="medal-icon">🌟</span>
+            <span class="medal-name">100 km total</span>
+          </div>
+          <div class="medal-item" style="opacity:.35;">
+            <span class="medal-icon">🦁</span>
+            <span class="medal-name">Maratona</span>
+          </div>
+          <div class="medal-item" style="opacity:.35;">
+            <span class="medal-icon">🎯</span>
+            <span class="medal-name">Meta 12 meses</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:16px;"></div>
+    </div><!-- /perfil -->
+
+    <!-- ============================================================
+         ⑥ DETALHE (Desempenho)
+         ============================================================ -->
+    <div class="screen" id="screen-detalhe">
+
+      <div class="detalhe-hero">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+          <button onclick="goToScreen('screen-home')" style="background:rgba(255,255,255,.1);border:none;border-radius:12px;width:40px;height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+            <span class="material-icons-round" style="color:#fff;font-size:20px;">arrow_back</span>
+          </button>
+          <div>
+            <div class="t-label" style="color:rgba(255,255,255,.6);">Análise de desempenho</div>
+            <div style="font-size:20px;font-weight:800;color:#fff;">Esta Semana</div>
+          </div>
+        </div>
+
+        <!-- Ritmo / stats -->
+        <div style="display:flex;gap:16px;margin-bottom:16px;">
+          <div style="flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:14px;text-align:center;">
+            <div style="font-size:26px;font-weight:800;color:#22c55e;">42.5</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;">km</div>
+          </div>
+          <div style="flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:14px;text-align:center;">
+            <div style="font-size:26px;font-weight:800;color:#fff;">5'42"</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;">ritmo</div>
+          </div>
+          <div style="flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:14px;text-align:center;">
+            <div style="font-size:26px;font-weight:800;color:#fff;">148</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.06em;">bpm avg</div>
+          </div>
+        </div>
+
+        <!-- Weekly chart -->
+        <div class="chart-wrap">
+          <div class="chart-bar-item">
+            <div class="chart-bar" style="height:55px;"></div>
+            <div class="bar-label">Seg</div>
+          </div>
+          <div class="chart-bar-item">
+            <div class="chart-bar" style="height:70px;"></div>
+            <div class="bar-label">Ter</div>
+          </div>
+          <div class="chart-bar-item">
+            <div class="chart-bar" style="height:40px;"></div>
+            <div class="bar-label">Qua</div>
+          </div>
+          <div class="chart-bar-item">
+            <div class="chart-bar" style="height:0px;"></div>
+            <div class="bar-label">Qui</div>
+          </div>
+          <div class="chart-bar-item">
+            <div class="chart-bar active" style="height:85px;"></div>
+            <div class="bar-label">Sex</div>
+          </div>
+          <div class="chart-bar-item">
+            <div class="chart-bar" style="height:30px;"></div>
+            <div class="bar-label">Sáb</div>
+          </div>
+          <div class="chart-bar-item">
+            <div class="chart-bar" style="height:90px;"></div>
+            <div class="bar-label">Dom</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Histórico de treinos -->
+      <div class="pt-20">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Histórico de Treinos</span>
+          <span class="pill pill-gray">Junho</span>
+        </div>
+
+        <div class="training-list card" style="margin:0 20px;">
+          <div class="training-item">
+            <div class="ti-icon">
+              <span class="material-icons-round">directions_run</span>
+            </div>
+            <div class="ti-info">
+              <div class="ti-title">Corrida Matinal</div>
+              <div class="ti-sub">Hoje • Parque Ibirapuera</div>
+            </div>
+            <div class="ti-val">5.4 km</div>
+          </div>
+          <div class="training-item">
+            <div class="ti-icon" style="background:#eff4ff;">
+              <span class="material-icons-round" style="color:#3d5a99;">directions_bike</span>
+            </div>
+            <div class="ti-info">
+              <div class="ti-title">Ciclismo</div>
+              <div class="ti-sub">Ontem • Rio Pinheiros</div>
+            </div>
+            <div class="ti-val" style="color:#3d5a99;">22 km</div>
+          </div>
+          <div class="training-item">
+            <div class="ti-icon" style="background:#fff3e5;">
+              <span class="material-icons-round" style="color:#9e4036;">fitness_center</span>
+            </div>
+            <div class="ti-info">
+              <div class="ti-title">Musculação</div>
+              <div class="ti-sub">Qua • Academia</div>
+            </div>
+            <div class="ti-val" style="color:#9e4036;">45 min</div>
+          </div>
+          <div class="training-item">
+            <div class="ti-icon">
+              <span class="material-icons-round">directions_run</span>
+            </div>
+            <div class="ti-info">
+              <div class="ti-title">Long Run</div>
+              <div class="ti-sub">Ter • Av. Paulista</div>
+            </div>
+            <div class="ti-val">12 km</div>
+          </div>
+          <div class="training-item">
+            <div class="ti-icon">
+              <span class="material-icons-round">directions_run</span>
+            </div>
+            <div class="ti-info">
+              <div class="ti-title">Pace Training</div>
+              <div class="ti-sub">Seg • CERET</div>
+            </div>
+            <div class="ti-val">8 km</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Evolução mensal -->
+      <div class="pt-20">
+        <div class="section-header">
+          <span class="t-headline" style="font-size:17px;">Evolução Mensal</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="icon-wrap" style="background:#e5f8ed;">
+              <span class="material-icons-round" style="color:#006e2f;">trending_up</span>
+            </div>
+            <div class="t-stat">↑12%</div>
+            <div class="t-label mt-12">Velocidade</div>
+          </div>
+          <div class="stat-card">
+            <div class="icon-wrap" style="background:#eff4ff;">
+              <span class="material-icons-round" style="color:#3d5a99;">favorite</span>
+            </div>
+            <div class="t-stat">148</div>
+            <div class="t-label mt-12">BPM médio</div>
+          </div>
+          <div class="stat-card full" style="display:flex;align-items:center;gap:16px;">
+            <div class="perf-ring">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" stroke="#e5eeff" stroke-width="10" fill="none"/>
+                <circle cx="50" cy="50" r="40" stroke="#22c55e" stroke-width="10" fill="none"
+                        stroke-dasharray="188 251" stroke-linecap="round"/>
+              </svg>
+              <div class="ring-center">
+                <div class="val">75%</div>
+                <div class="lbl">fit</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:16px;font-weight:700;color:#0b1c30;margin-bottom:4px;">Índice de Forma</div>
+              <div style="font-size:13px;color:#6d7b6c;line-height:1.5;">Você está 12% mais rápido que no mês passado. Continue assim!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:16px;"></div>
+    </div><!-- /detalhe -->
+
+  </div><!-- /screens-wrap -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="goToScreen('screen-home')" aria-label="Início">
+      <div class="nav-icon"><span class="material-icons-round">home</span></div>
+      <span class="nav-label">Início</span>
+    </button>
+    <button class="nav-item" id="nav-mapa" onclick="goToScreen('screen-mapa')" aria-label="Mapa">
+      <div class="nav-icon"><span class="material-icons-round">map</span></div>
+      <span class="nav-label">Mapa</span>
+    </button>
+    <!-- FAB center -->
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+      <div class="nav-fab" onclick="goToScreen('screen-registro')" id="nav-fab" aria-label="Registrar atividade">
+        <span class="material-icons-round">add</span>
+      </div>
+    </div>
+    <button class="nav-item" id="nav-eventos" onclick="goToScreen('screen-eventos')" aria-label="Eventos">
+      <div class="nav-icon"><span class="material-icons-round">emoji_events</span></div>
+      <span class="nav-label">Eventos</span>
+    </button>
+    <button class="nav-item" id="nav-perfil" onclick="goToScreen('screen-perfil')" aria-label="Perfil">
+      <div class="nav-icon"><span class="material-icons-round">person</span></div>
+      <span class="nav-label">Perfil</span>
+    </button>
+  </nav>
+
+  <!-- MODAL NOTIFICAÇÕES -->
+  <div class="modal-overlay" id="notif-modal" onclick="closeModal(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div style="font-size:18px;font-weight:800;color:#0b1c30;margin-bottom:16px;">Notificações</div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:40px;height:40px;border-radius:12px;background:#e5f8ed;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="material-icons-round" style="font-size:20px;color:#006e2f;">event</span>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:#0b1c30;">São Paulo City Run</div>
+            <div style="font-size:12px;color:#6d7b6c;">Inscrições encerram em 3 dias · há 2h</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:40px;height:40px;border-radius:12px;background:#eff4ff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="material-icons-round" style="font-size:20px;color:#3d5a99;">group</span>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:#0b1c30;">Ana está correndo agora!</div>
+            <div style="font-size:12px;color:#6d7b6c;">Parque Ibirapuera · há 15 min</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:40px;height:40px;border-radius:12px;background:#fff3e5;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="material-icons-round" style="font-size:20px;color:#9e4036;">emoji_events</span>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:#0b1c30;">Nova conquista desbloqueada!</div>
+            <div style="font-size:12px;color:#6d7b6c;">🔥 7 dias seguidos de treino · hoje</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" style="
+    position:absolute;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#0b1c30;color:#fff;padding:12px 20px;border-radius:12px;
+    font-size:13px;font-weight:600;opacity:0;transition:all .3s ease;
+    display:flex;align-items:center;gap:8px;white-space:nowrap;z-index:300;
+  ">
+    <span class="material-icons-round" style="font-size:18px;color:#22c55e;">check_circle</span>
+    Atividade salva com sucesso!
+  </div>
+
+</div><!-- /phone-shell -->
+
+<script>
+  // ===== NAVIGATION =====
+  const screens = ['screen-home','screen-mapa','screen-registro','screen-eventos','screen-perfil','screen-detalhe'];
+  const navMap = {
+    'screen-home':    'nav-home',
+    'screen-mapa':    'nav-mapa',
+    'screen-eventos': 'nav-eventos',
+    'screen-perfil':  'nav-perfil',
+  };
+
+  function goToScreen(id) {
+    screens.forEach(s => {
+      document.getElementById(s).classList.remove('active');
+    });
+    document.getElementById(id).classList.add('active');
+
+    // Update nav active
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    if (navMap[id]) document.getElementById(navMap[id]).classList.add('active');
+
+    // Scroll to top
+    document.getElementById(id).scrollTop = 0;
+  }
+
+  // ===== DAY SELECTION =====
+  function selectDay(el) {
+    document.querySelectorAll('.day-pill').forEach(d => {
+      if (!d.classList.contains('today-original')) d.classList.remove('today');
+    });
+    el.classList.add('today');
+  }
+
+  // ===== TYPE SELECTOR =====
+  function selectType(el) {
+    document.querySelectorAll('.type-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  // ===== FILTER CHIPS =====
+  function filterEvent(el) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // ===== MODAL =====
+  function openModal() {
+    document.getElementById('notif-modal').classList.add('open');
+  }
+  function closeModal(e) {
+    if (e.target.id === 'notif-modal') {
+      document.getElementById('notif-modal').classList.remove('open');
+    }
+  }
+
+  // ===== TOAST =====
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.style.opacity = '1';
+    t.style.transform = 'translateX(-50%) translateY(0)';
+    setTimeout(() => {
+      t.style.opacity = '0';
+      t.style.transform = 'translateX(-50%) translateY(20px)';
+    }, 2500);
+  }
+
+  // ===== TIMER (fake) =====
+  let timerRunning = false;
+  let timerSecs = 0;
+  let timerInterval = null;
+  function toggleTimer(btn) {
+    if (!timerRunning) {
+      timerRunning = true;
+      btn.innerHTML = '<span class="material-icons-round">pause</span> Pausar';
+      timerInterval = setInterval(() => {
+        timerSecs++;
+        const m = String(Math.floor(timerSecs/60)).padStart(2,'0');
+        const s = String(timerSecs%60).padStart(2,'0');
+        document.getElementById('timer-display').textContent = m+':'+s;
+      }, 1000);
+    } else {
+      timerRunning = false;
+      btn.innerHTML = '<span class="material-icons-round">play_arrow</span> Continuar GPS';
+      clearInterval(timerInterval);
+    }
+  }
+
+  // ===== PROGRESS BARS ANIMATION =====
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.progress-bar-fill').forEach(b => {
+        const w = b.style.width;
+        b.style.width = '0';
+        setTimeout(() => { b.style.width = w; }, 100);
+      });
+    }, 300);
+  });
+
+  // Clock update
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.querySelector('.status-bar .time').textContent = h+':'+m;
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+</script>
+</body>
+</html>
